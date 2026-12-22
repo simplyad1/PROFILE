@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar, { type Page } from '@/components/Navbar';
 import Marquee from '@/components/Marquee';
@@ -11,34 +11,48 @@ import Gigs from '@/pages/Gigs';
 import Experience from '@/pages/Experience';
 import Contact from '@/pages/Contact';
 import { useProjects } from '@/lib/projects';
-import {
-  clearOwnerSession,
-  isOwnerSessionUnlocked,
-} from '@/lib/ownerAuth';
 
 export default function App() {
   const [page, setPage] = useState<Page>('home');
   const [pinOpen, setPinOpen] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
-  const [ownerAuthenticated, setOwnerAuthenticated] = useState(() =>
-    isOwnerSessionUnlocked(),
-  );
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(false);
   const { projects, setProjects } = useProjects();
+
+  const checkOwnerSession = useCallback(async () => {
+    try {
+      const res = await fetch('/api/session', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => null);
+      if (data?.authenticated) {
+        setOwnerAuthenticated(true);
+        return true;
+      }
+      setOwnerAuthenticated(false);
+      return false;
+    } catch {
+      setOwnerAuthenticated(false);
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    checkOwnerSession();
+  }, [checkOwnerSession]);
 
   const navigate = useCallback((p: Page) => {
     setPage(p);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
-  const openOwnerAccess = useCallback(() => {
-    if (isOwnerSessionUnlocked()) {
-      setOwnerAuthenticated(true);
+  const openOwnerAccess = useCallback(async () => {
+    const authenticated = await checkOwnerSession();
+    if (authenticated) {
       setPortalOpen(true);
       return;
     }
 
     setPinOpen(true);
-  }, []);
+  }, [checkOwnerSession]);
 
   return (
     <div className="min-h-screen bg-jet">
@@ -95,8 +109,15 @@ export default function App() {
         onClose={() => setPortalOpen(false)}
         projects={projects}
         setProjects={setProjects}
-        onSignOut={() => {
-          clearOwnerSession();
+        onSignOut={async () => {
+          try {
+            await fetch('/api/logout', {
+              method: 'POST',
+              credentials: 'same-origin',
+            });
+          } catch {
+            // ignore network errors on logout
+          }
           setOwnerAuthenticated(false);
           setPortalOpen(false);
         }}

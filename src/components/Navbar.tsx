@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { PROFILE_IMAGE } from '@/lib/links';
@@ -22,6 +22,8 @@ interface NavbarProps {
 export default function Navbar({ page, onNavigate, onOwnerAccess }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tapCount, setTapCount] = useState(0);
+  const tapTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -35,22 +37,27 @@ export default function Navbar({ page, onNavigate, onOwnerAccess }: NavbarProps)
   };
 
   const handleLogoTap = () => {
-    const now = Date.now();
-    const lastTap = Number(sessionStorage.getItem('adi-logo-last-tap') ?? '0');
-    const tapCount = Number(sessionStorage.getItem('adi-logo-tap-count') ?? '0');
-    const nextTapCount = now - lastTap <= 2500 ? tapCount + 1 : 1;
-
     go('home');
 
+    const nextTapCount = tapCount + 1;
     if (nextTapCount >= 5) {
-      sessionStorage.removeItem('adi-logo-last-tap');
-      sessionStorage.removeItem('adi-logo-tap-count');
+      if (tapTimer.current !== null) {
+        window.clearTimeout(tapTimer.current);
+        tapTimer.current = null;
+      }
+      setTapCount(0);
       onOwnerAccess();
       return;
     }
 
-    sessionStorage.setItem('adi-logo-last-tap', String(now));
-    sessionStorage.setItem('adi-logo-tap-count', String(nextTapCount));
+    setTapCount(nextTapCount);
+    if (tapTimer.current !== null) {
+      window.clearTimeout(tapTimer.current);
+    }
+    tapTimer.current = window.setTimeout(() => {
+      setTapCount(0);
+      tapTimer.current = null;
+    }, 2500);
   };
 
   return (
