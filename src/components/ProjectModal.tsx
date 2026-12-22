@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowUpRight, Check, Copy, Monitor, Smartphone, X } from 'lucide-react';
+import type { Project } from '@/lib/projects';
+
+interface ProjectModalProps {
+  project: Project | null;
+  onClose: () => void;
+}
+
+export default function ProjectModal({ project, onClose }: ProjectModalProps) {
+  const [view, setView] = useState<'desktop' | 'mobile'>('desktop');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (project) {
+      setView('desktop');
+      setCopied(false);
+    }
+  }, [project]);
+
+  const copyUrl = async () => {
+    if (!project) return;
+    try {
+      await navigator.clipboard.writeText(project.liveUrl);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = project.liveUrl;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const frameWidth = view === 'desktop' ? 'w-full' : 'w-[375px] max-w-full';
+
+  return (
+    <AnimatePresence>
+      {project && (
+        <motion.div
+          className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/85 px-4 py-10 backdrop-blur-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+        >
+          <motion.div
+            className="w-full max-w-4xl rounded-3xl border border-white/10 bg-charcoal"
+            initial={{ scale: 0.94, y: 30, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            exit={{ scale: 0.94, y: 30, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.08] p-5 sm:px-8">
+              <h3 className="font-display text-2xl text-white sm:text-3xl">
+                {project.title}
+              </h3>
+              <button
+                onClick={onClose}
+                className="rounded-full border border-white/10 p-2.5 text-white/70 transition-colors hover:border-acid hover:text-acid"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-8">
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <div className="flex gap-2 rounded-full border border-white/10 p-1">
+                  {(['desktop', 'mobile'] as const).map((v) => (
+                    <button
+                      key={v}
+                      onClick={() => setView(v)}
+                      className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wider transition-colors ${
+                        view === v
+                          ? 'bg-acid text-jet'
+                          : 'text-white/50 hover:text-white'
+                      }`}
+                    >
+                      {v === 'desktop' ? <Monitor size={12} /> : <Smartphone size={12} />}
+                      {v.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+                <span className="rounded-full border border-acid/40 bg-acid/5 px-3 py-1 font-mono text-[10px] tracking-widest text-acid">
+                  {project.category}
+                </span>
+              </div>
+
+              <div className="flex justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-jet">
+                <div className={`transition-all duration-500 ${frameWidth}`}>
+                  <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#161616] px-4 py-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+                  </div>
+                  <img
+                    src={project.previewImage}
+                    alt={project.title}
+                    className={`mx-auto w-full object-cover object-top ${
+                      view === 'mobile' ? 'aspect-[9/16]' : 'aspect-[16/9]'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <p className="mt-6 text-sm leading-relaxed text-white/60 sm:text-base">
+                {project.fullDescription}
+              </p>
+
+              <div className="mt-5 flex flex-wrap gap-2">
+                {project.techStack.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border border-acid/40 bg-acid/5 px-3 py-1 font-mono text-[11px] text-acid"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex flex-1 items-center justify-center gap-2 rounded-full bg-acid py-4 font-condensed text-sm font-semibold tracking-[0.15em] text-jet shadow-[0_0_35px_rgba(182,255,0,0.25)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  LAUNCH LIVE SITE
+                  <ArrowUpRight
+                    size={16}
+                    className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+                <button
+                  onClick={copyUrl}
+                  className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-4 font-condensed text-sm font-semibold tracking-[0.15em] text-white transition-colors hover:border-acid hover:text-acid"
+                >
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? 'COPIED!' : 'COPY URL'}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
