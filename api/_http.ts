@@ -27,6 +27,32 @@ export function getBodyRecord(body: unknown): Record<string, unknown> | null {
   return parsed as Record<string, unknown>;
 }
 
+export interface ErrorDetails {
+  message: string;
+  code: unknown;
+  details: unknown;
+  hint: unknown;
+}
+
+export function errorDetails(error: unknown): ErrorDetails {
+  const record =
+    error && typeof error === 'object'
+      ? (error as Record<string, unknown>)
+      : null;
+  const message =
+    (typeof record?.message === 'string' && record.message) ||
+    (error instanceof Error && error.message) ||
+    (typeof error === 'string' && error) ||
+    String(error);
+
+  return {
+    message,
+    code: record?.code,
+    details: record?.details,
+    hint: record?.hint,
+  };
+}
+
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unknown server error';
+  return errorDetails(error).message;
 }

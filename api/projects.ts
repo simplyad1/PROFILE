@@ -1,5 +1,5 @@
 import { isOwnerSession } from './_auth.js';
-import { errorMessage, getBodyRecord, type ApiRequest, type ApiResponse } from './_http.js';
+import { errorDetails, getBodyRecord, type ApiRequest, type ApiResponse } from './_http.js';
 import { getSupabase } from './_supabase.js';
 
 const CATEGORIES = ['BUSINESS', 'WEB APP', 'GAMES'] as const;
@@ -102,8 +102,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (error) throw error;
       return res.status(200).json((data as ProjectRow[]).map(toClientProject));
     } catch (error) {
-      console.error('GET /api/projects failed:', errorMessage(error));
-      return res.status(500).json({ error: 'Unable to load projects' });
+      const details = errorDetails(error);
+      console.error('GET /api/projects failed:', details);
+      return res.status(500).json({ error: details.message });
     }
   }
 
@@ -143,8 +144,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (!data) return res.status(404).json({ error: 'Project not found' });
       return res.status(200).json(toClientProject(data as ProjectRow));
     } catch (error) {
-      console.error(`"${req.method}" /api/projects failed:`, errorMessage(error));
-      return res.status(500).json({ error: 'Unable to save project' });
+      const details = errorDetails(error);
+      console.error(`"${req.method}" /api/projects failed:`, details);
+      return res.status(500).json({ error: details.message });
     }
   }
 
@@ -167,8 +169,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (!data) return res.status(404).json({ error: 'Project not found' });
       return res.status(200).json({ deleted: true });
     } catch (error) {
-      console.error('DELETE /api/projects failed:', errorMessage(error));
-      return res.status(500).json({ error: 'Unable to delete project' });
+      const details = errorDetails(error);
+      console.error('DELETE /api/projects failed:', details);
+      return res.status(500).json({ error: details.message });
     }
   }
 
