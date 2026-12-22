@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Check, Copy, Monitor, Smartphone, X } from 'lucide-react';
-import type { Project } from '@/lib/projects';
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
+import { getProjectImages, type Project } from '@/lib/projects';
 
 interface ProjectModalProps {
   project: Project | null;
@@ -9,15 +9,29 @@ interface ProjectModalProps {
 }
 
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
-  const [view, setView] = useState<'desktop' | 'mobile'>('desktop');
+  const [imageIndex, setImageIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+
+  const images = project ? getProjectImages(project) : [];
+  const hasMultiple = images.length > 1;
+  const safeIndex = Math.min(imageIndex, Math.max(0, images.length - 1));
 
   useEffect(() => {
     if (project) {
-      setView('desktop');
+      setImageIndex(0);
       setCopied(false);
     }
   }, [project]);
+
+  const prevImage = () => {
+    if (images.length === 0) return;
+    setImageIndex((i) => (i - 1 + images.length) % images.length);
+  };
+
+  const nextImage = () => {
+    if (images.length === 0) return;
+    setImageIndex((i) => (i + 1) % images.length);
+  };
 
   const copyUrl = async () => {
     if (!project) return;
@@ -34,8 +48,6 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  const frameWidth = view === 'desktop' ? 'w-full' : 'w-[375px] max-w-full';
 
   return (
     <AnimatePresence>
@@ -69,42 +81,78 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
 
             <div className="p-5 sm:p-8">
-              <div className="mb-5 flex items-center justify-between gap-4">
-                <div className="flex gap-2 rounded-full border border-white/10 p-1">
-                  {(['desktop', 'mobile'] as const).map((v) => (
-                    <button
-                      key={v}
-                      onClick={() => setView(v)}
-                      className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-[11px] tracking-wider transition-colors ${
-                        view === v
-                          ? 'bg-acid text-jet'
-                          : 'text-white/50 hover:text-white'
-                      }`}
-                    >
-                      {v === 'desktop' ? <Monitor size={12} /> : <Smartphone size={12} />}
-                      {v.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
+              <div className="mb-5 flex items-center justify-end">
                 <span className="rounded-full border border-acid/40 bg-acid/5 px-3 py-1 font-mono text-[10px] tracking-widest text-acid">
                   {project.category}
                 </span>
               </div>
 
               <div className="flex justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-jet">
-                <div className={`transition-all duration-500 ${frameWidth}`}>
-                  <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#161616] px-4 py-2.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+                <div className="w-full">
+                  <div className="relative">
+                    <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#161616] px-4 py-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+                      {hasMultiple && (
+                        <span className="ml-auto font-mono text-[10px] tracking-widest text-white/40">
+                          {safeIndex + 1} / {images.length}
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      {images.length > 0 && (
+                        <img
+                          key={images[safeIndex]}
+                          src={images[safeIndex]}
+                          alt={`${project.title} screenshot ${safeIndex + 1}`}
+                          className="aspect-[16/9] w-full object-cover object-top"
+                        />
+                      )}
+
+                      {hasMultiple && (
+                        <>
+                          <button
+                            onClick={prevImage}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/60 p-2.5 text-white backdrop-blur-sm transition-colors hover:border-acid hover:text-acid"
+                            aria-label="Previous screenshot"
+                          >
+                            <ChevronLeft size={18} />
+                          </button>
+                          <button
+                            onClick={nextImage}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/60 p-2.5 text-white backdrop-blur-sm transition-colors hover:border-acid hover:text-acid"
+                            aria-label="Next screenshot"
+                          >
+                            <ChevronRight size={18} />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <img
-                    src={project.previewImage}
-                    alt={project.title}
-                    className={`mx-auto w-full object-cover object-top ${
-                      view === 'mobile' ? 'aspect-[9/16]' : 'aspect-[16/9]'
-                    }`}
-                  />
+
+                  {hasMultiple && (
+                    <div className="flex items-center justify-center gap-2 border-t border-white/[0.08] px-4 py-3">
+                      {images.map((src, i) => (
+                        <button
+                          key={`${i}-${src.slice(0, 32)}`}
+                          onClick={() => setImageIndex(i)}
+                          className={`overflow-hidden rounded-md border transition-all ${
+                            i === safeIndex
+                              ? 'border-acid opacity-100'
+                              : 'border-white/10 opacity-40 hover:opacity-70'
+                          }`}
+                          aria-label={`Go to screenshot ${i + 1}`}
+                        >
+                          <img
+                            src={src}
+                            alt=""
+                            className="h-9 w-14 object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

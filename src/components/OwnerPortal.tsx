@@ -11,7 +11,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { generateClientPitch, type Project, type ProjectCategory } from '@/lib/projects';
+import { generateClientPitch, MAX_PROJECT_IMAGES, type Project, type ProjectCategory } from '@/lib/projects';
 
 interface OwnerPortalProps {
   open: boolean;
@@ -31,6 +31,8 @@ interface FormState {
   fullDescription: string;
   liveUrl: string;
   previewImage: string;
+  images: string[];
+  urlInput: string;
   techInput: string;
   visibility: 'public' | 'client-only';
 }
@@ -43,6 +45,8 @@ const emptyForm: FormState = {
   fullDescription: '',
   liveUrl: '',
   previewImage: '',
+  images: [],
+  urlInput: '',
   techInput: '',
   visibility: 'public',
 };
@@ -81,7 +85,26 @@ export default function OwnerPortal({
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith('image/')) return;
-    set('previewImage', await readFileAsDataUrl(file));
+    if (form.images.length >= MAX_PROJECT_IMAGES) return;
+    const dataUrl = await readFileAsDataUrl(file);
+    setForm((f) =>
+      f.images.length >= MAX_PROJECT_IMAGES
+        ? f
+        : { ...f, images: [...f.images, dataUrl] },
+    );
+  };
+
+  const addUrl = () => {
+    const url = form.urlInput.trim();
+    if (!url || form.images.length >= MAX_PROJECT_IMAGES) return;
+    setForm((f) => ({ ...f, images: [...f.images, url], urlInput: '' }));
+  };
+
+  const removeImage = (index: number) => {
+    setForm((f) => ({
+      ...f,
+      images: f.images.filter((_, i) => i !== index),
+    }));
   };
 
   const onDrop = (e: DragEvent) => {
@@ -92,7 +115,7 @@ export default function OwnerPortal({
   };
 
   const onUrlPaste = (e: ChangeEvent<HTMLInputElement>) => {
-    set('previewImage', e.target.value.trim());
+    set('urlInput', e.target.value);
   };
 
   const submit = (e: FormEvent) => {
@@ -101,6 +124,9 @@ export default function OwnerPortal({
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
+
+    const images = form.images.slice(0, MAX_PROJECT_IMAGES);
+    const previewImage = images[0] ?? '';
 
     if (form.id) {
       setProjects((ps) =>
@@ -113,7 +139,8 @@ export default function OwnerPortal({
                 shortDescription: form.shortDescription,
                 fullDescription: form.fullDescription,
                 liveUrl: form.liveUrl,
-                previewImage: form.previewImage,
+                previewImage,
+                images,
                 techStack,
                 visibility: form.visibility,
               }
@@ -129,7 +156,8 @@ export default function OwnerPortal({
           shortDescription: form.shortDescription,
           fullDescription: form.fullDescription,
           liveUrl: form.liveUrl,
-          previewImage: form.previewImage,
+          previewImage,
+          images,
           techStack,
           visibility: form.visibility,
           createdAt: Date.now(),
@@ -142,6 +170,9 @@ export default function OwnerPortal({
   };
 
   const edit = (p: Project) => {
+    const gallery = (p.images ?? []).filter(Boolean);
+    if (gallery.length === 0 && p.previewImage) gallery.push(p.previewImage);
+
     setForm({
       id: p.id,
       title: p.title,
@@ -150,6 +181,8 @@ export default function OwnerPortal({
       fullDescription: p.fullDescription,
       liveUrl: p.liveUrl,
       previewImage: p.previewImage,
+      images: gallery.slice(0, MAX_PROJECT_IMAGES),
+      urlInput: '',
       techInput: p.techStack.join(', '),
       visibility: p.visibility,
     });
@@ -294,7 +327,7 @@ export default function OwnerPortal({
                     className={inputCls}
                   />
 
-                  {/* Preview image: drag-drop + URL, with instant preview */}
+                  {/* Gallery: drag-drop / paste URL, up to 10 screenshots */}
                   <div
                     onDragOver={(e) => {
                       e.preventDefault();
@@ -302,47 +335,95 @@ export default function OwnerPortal({
                     }}
                     onDragLeave={() => setDragging(false)}
                     onDrop={onDrop}
-                    onClick={() => fileInput.current?.click()}
+                    onClick={() =>
+                      form.images.length < MAX_PROJECT_IMAGES &&
+                      fileInput.current?.click()
+                    }
                     className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
                       dragging
                         ? 'border-acid bg-acid/5'
                         : 'border-white/15 hover:border-acid/50'
+                    } ${
+                      form.images.length >= MAX_PROJECT_IMAGES
+                        ? 'cursor-not-allowed opacity-40'
+                        : ''
                     }`}
                   >
                     <Upload size={20} className="text-acid" />
                     <p className="font-mono text-[11px] text-white/50">
-                      DRAG &amp; DROP IMAGE HERE — OR CLICK TO BROWSE
+                      DRAG &amp; DROP SCREENSHOTS HERE — OR CLICK TO BROWSE
+                    </p>
+                    <p className="font-mono text-[10px] tracking-widest text-acid">
+                      {form.images.length} / {MAX_PROJECT_IMAGES}
                     </p>
                     <input
                       ref={fileInput}
                       type="file"
                       accept="image/*"
+                      multiple
                       className="hidden"
                       onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleFile(f);
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = '';
+                        files.forEach((f) => handleFile(f));
                       }}
                     />
                   </div>
 
-                  <input
-                    type="url"
-                    value={
-                      form.previewImage.startsWith('data:') ? '' : form.previewImage
-                    }
-                    onChange={onUrlPaste}
-                    placeholder="…or paste an image URL"
-                    className={inputCls}
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={form.urlInput}
+                      onChange={onUrlPaste}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addUrl();
+                        }
+                      }}
+                      placeholder="…or paste an image URL"
+                      disabled={form.images.length >= MAX_PROJECT_IMAGES}
+                      className={inputCls}
+                    />
+                    <button
+                      type="button"
+                      onClick={addUrl}
+                      disabled={
+                        form.images.length >= MAX_PROJECT_IMAGES ||
+                        form.urlInput.trim().length === 0
+                      }
+                      className="shrink-0 rounded-xl border border-white/15 px-4 font-mono text-[11px] tracking-widest text-white/70 transition-colors hover:border-acid hover:text-acid disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ADD
+                    </button>
+                  </div>
 
-                  {form.previewImage && (
-                    <div className="overflow-hidden rounded-xl border border-white/10">
-                      <img
-                        src={form.previewImage}
-                        alt="Preview"
-                        className="aspect-video w-full object-cover"
-                        onError={() => set('previewImage', '')}
-                      />
+                  {form.images.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {form.images.map((src, i) => (
+                        <div
+                          key={`${i}-${src.slice(0, 32)}`}
+                          className="group relative overflow-hidden rounded-lg border border-white/10"
+                        >
+                          <img
+                            src={src}
+                            alt={`Screenshot ${i + 1}`}
+                            className="aspect-video w-full object-cover"
+                            onError={() => removeImage(i)}
+                          />
+                          <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[9px] text-white">
+                            {i + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeImage(i)}
+                            className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white/80 transition-colors hover:bg-red-500/80 hover:text-white"
+                            aria-label={`Remove screenshot ${i + 1}`}
+                          >
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
 

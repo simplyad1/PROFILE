@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 export type ProjectCategory = 'BUSINESS' | 'WEB APP' | 'GAMES';
 
+export const MAX_PROJECT_IMAGES = 10;
+
 export interface Project {
   id: string;
   title: string;
@@ -10,9 +12,32 @@ export interface Project {
   fullDescription: string;
   liveUrl: string;
   previewImage: string; // base64 data URL or remote URL
+  images?: string[]; // up to MAX_PROJECT_IMAGES, first entry falls back to previewImage
   techStack: string[];
   visibility: 'public' | 'client-only';
   createdAt: number;
+}
+
+export function getProjectImages(project: Project): string[] {
+  const gallery = (project.images ?? []).filter(
+    (src) => typeof src === 'string' && src.length > 0,
+  );
+  if (gallery.length > 0) {
+    return gallery.slice(0, MAX_PROJECT_IMAGES);
+  }
+  return project.previewImage ? [project.previewImage] : [];
+}
+
+function normalizeImages(images: string[], previewImage: string): string[] {
+  const cleaned = images
+    .map((src) => src.trim())
+    .filter((src) => src.length > 0)
+    .slice(0, MAX_PROJECT_IMAGES);
+
+  if (cleaned.length > 0) {
+    return cleaned;
+  }
+  return previewImage ? [previewImage] : [];
 }
 
 const STORAGE_KEY = 'adi-portfolio-projects';
@@ -29,7 +54,11 @@ export function loadProjects(): Project[] {
 }
 
 export function saveProjects(projects: Project[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+  const normalized = projects.map((p) => ({
+    ...p,
+    images: normalizeImages(p.images ?? [], p.previewImage),
+  }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
 }
 
 export function useProjects() {
