@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { isOwnerSession } from './_auth';
-import { errorMessage, getBodyRecord, type ApiRequest, type ApiResponse } from './_http';
-import { getSupabase } from './_supabase';
+import { isOwnerSession } from './_auth.js';
+import { errorMessage, getBodyRecord, type ApiRequest, type ApiResponse } from './_http.js';
+import { getSupabase } from './_supabase.js';
 
 const FILE_EXTENSIONS: Record<string, string> = {
   'image/avif': 'avif',

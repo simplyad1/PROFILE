@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { ApiRequest } from './_http';
+import type { ApiRequest } from './_http.js';
 
 export function isOwnerSession(req: ApiRequest): boolean {
   const sessionSecret = process.env.SESSION_SECRET;

@@ -1,6 +1,6 @@
-import { isOwnerSession } from './_auth';
-import { errorMessage, getBodyRecord, type ApiRequest, type ApiResponse } from './_http';
-import { getSupabase } from './_supabase';
+import { isOwnerSession } from './_auth.js';
+import { errorMessage, getBodyRecord, type ApiRequest, type ApiResponse } from './_http.js';
+import { getSupabase } from './_supabase.js';
 
 const CATEGORIES = ['BUSINESS', 'WEB APP', 'GAMES'] as const;
 const VISIBILITIES = ['public', 'client-only'] as const;

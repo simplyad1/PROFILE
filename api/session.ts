@@ -1,5 +1,5 @@
-import { isOwnerSession } from './_auth';
-import type { ApiRequest, ApiResponse } from './_http';
+import { isOwnerSession } from './_auth.js';
+import type { ApiRequest, ApiResponse } from './_http.js';
 
 export default function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') {
