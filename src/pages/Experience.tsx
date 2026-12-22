@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Lock } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { fadeUp } from '@/components/Reveal';
 import ProjectModal from '@/components/ProjectModal';
 import type { Project, ProjectCategory } from '@/lib/projects';
@@ -9,10 +9,9 @@ const FILTERS: ('ALL' | ProjectCategory)[] = ['ALL', 'BUSINESS', 'WEB APP', 'GAM
 
 interface ExperienceProps {
   projects: Project[];
-  onOwnerClick: () => void;
 }
 
-export default function Experience({ projects, onOwnerClick }: ExperienceProps) {
+export default function Experience({ projects }: ExperienceProps) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('ALL');
   const [selected, setSelected] = useState<Project | null>(null);
 
@@ -89,7 +88,7 @@ export default function Experience({ projects, onOwnerClick }: ExperienceProps) 
             className="grid-texture mt-12 flex flex-col items-center rounded-3xl border border-white/[0.08] bg-charcoal px-6 py-20 text-center sm:py-28"
           >
             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-acid/30 bg-acid/5">
-              <Lock size={22} className="text-acid" />
+              <span className="h-2.5 w-2.5 rounded-full bg-acid" />
             </div>
             <h3 className="font-display text-4xl text-white sm:text-5xl">
               NEW BUILDS DROPPING SOON.
@@ -98,13 +97,6 @@ export default function Experience({ projects, onOwnerClick }: ExperienceProps) 
               THIS GALLERY IS CURATED BY THE OWNER. FIRST PROJECTS ARE BEING
               PREPPED FOR LAUNCH.
             </p>
-            <button
-              onClick={onOwnerClick}
-              className="mt-8 flex items-center gap-2 rounded-full border border-acid/50 px-6 py-3.5 font-condensed text-sm font-semibold tracking-[0.15em] text-acid transition-colors hover:bg-acid hover:text-jet"
-            >
-              <Lock size={14} />
-              OWNER: UPLOAD FIRST PROJECT
-            </button>
           </motion.div>
         ) : (
           <motion.div

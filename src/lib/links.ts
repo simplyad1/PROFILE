@@ -4,4 +4,3 @@ export const INSTAGRAM_HANDLE = '@ad1.dev';
 export const FIVERR_URL =
   'https://www.fiverr.com/vd1_0076/design-and-build-a-modern-responsive-website';
 export const FIVERR_DISPLAY = 'fiverr.com/vd1_0076';
-export const OWNER_PIN = '1234';

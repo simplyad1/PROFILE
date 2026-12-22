@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Lock, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { PROFILE_IMAGE } from '@/lib/links';
 
 export type Page = 'home' | 'about' | 'gigs' | 'experience' | 'contact';
@@ -16,10 +16,10 @@ const LINKS: { label: Page; text: string }[] = [
 interface NavbarProps {
   page: Page;
   onNavigate: (page: Page) => void;
-  onOwnerClick: () => void;
+  onOwnerAccess: () => void;
 }
 
-export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) {
+export default function Navbar({ page, onNavigate, onOwnerAccess }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -34,6 +34,25 @@ export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) 
     setMenuOpen(false);
   };
 
+  const handleLogoTap = () => {
+    const now = Date.now();
+    const lastTap = Number(sessionStorage.getItem('adi-logo-last-tap') ?? '0');
+    const tapCount = Number(sessionStorage.getItem('adi-logo-tap-count') ?? '0');
+    const nextTapCount = now - lastTap <= 2500 ? tapCount + 1 : 1;
+
+    go('home');
+
+    if (nextTapCount >= 5) {
+      sessionStorage.removeItem('adi-logo-last-tap');
+      sessionStorage.removeItem('adi-logo-tap-count');
+      onOwnerAccess();
+      return;
+    }
+
+    sessionStorage.setItem('adi-logo-last-tap', String(now));
+    sessionStorage.setItem('adi-logo-tap-count', String(nextTapCount));
+  };
+
   return (
     <>
       <header
@@ -45,8 +64,8 @@ export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) 
       >
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
           <button
-            onClick={() => go('home')}
-            className="flex items-center gap-2 text-left"
+            onClick={handleLogoTap}
+            className="flex touch-manipulation select-none items-center gap-2 text-left"
           >
             <span className="font-display text-2xl leading-none text-white sm:text-3xl">
               ADI.
@@ -81,14 +100,6 @@ export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) 
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={onOwnerClick}
-              className="flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 font-mono text-xs tracking-widest text-white/60 transition-colors hover:border-acid hover:text-acid"
-              title="Owner portal (PIN protected)"
-            >
-              <Lock size={12} />
-              <span className="hidden sm:inline">OWNER</span>
-            </button>
             <button
               onClick={() => setMenuOpen(true)}
               className="rounded-full border border-white/10 p-2.5 text-white lg:hidden"

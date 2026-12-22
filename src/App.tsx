@@ -11,11 +11,18 @@ import Gigs from '@/pages/Gigs';
 import Experience from '@/pages/Experience';
 import Contact from '@/pages/Contact';
 import { useProjects } from '@/lib/projects';
+import {
+  clearOwnerSession,
+  isOwnerSessionUnlocked,
+} from '@/lib/ownerAuth';
 
 export default function App() {
   const [page, setPage] = useState<Page>('home');
   const [pinOpen, setPinOpen] = useState(false);
   const [portalOpen, setPortalOpen] = useState(false);
+  const [ownerAuthenticated, setOwnerAuthenticated] = useState(() =>
+    isOwnerSessionUnlocked(),
+  );
   const { projects, setProjects } = useProjects();
 
   const navigate = useCallback((p: Page) => {
@@ -23,12 +30,22 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
+  const openOwnerAccess = useCallback(() => {
+    if (isOwnerSessionUnlocked()) {
+      setOwnerAuthenticated(true);
+      setPortalOpen(true);
+      return;
+    }
+
+    setPinOpen(true);
+  }, []);
+
   return (
     <div className="min-h-screen bg-jet">
       <Navbar
         page={page}
         onNavigate={navigate}
-        onOwnerClick={() => setPinOpen(true)}
+        onOwnerAccess={openOwnerAccess}
       />
 
       <AnimatePresence mode="wait">
@@ -55,7 +72,6 @@ export default function App() {
           {page === 'experience' && (
             <Experience
               projects={projects}
-              onOwnerClick={() => setPinOpen(true)}
             />
           )}
           {page === 'contact' && <Contact />}
@@ -69,16 +85,21 @@ export default function App() {
         onClose={() => setPinOpen(false)}
         onSuccess={() => {
           setPinOpen(false);
+          setOwnerAuthenticated(true);
           setPortalOpen(true);
         }}
       />
 
       <OwnerPortal
-        open={portalOpen}
+        open={portalOpen && ownerAuthenticated}
         onClose={() => setPortalOpen(false)}
         projects={projects}
         setProjects={setProjects}
-        onSignOut={() => setPortalOpen(false)}
+        onSignOut={() => {
+          clearOwnerSession();
+          setOwnerAuthenticated(false);
+          setPortalOpen(false);
+        }}
       />
     </div>
   );
