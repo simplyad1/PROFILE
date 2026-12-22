@@ -65,10 +65,10 @@ export default function Navbar({ page, onNavigate, onOwnerAccess }: NavbarProps)
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
           <button
             onClick={handleLogoTap}
-            className="flex touch-manipulation select-none items-center gap-2 text-left"
+            className="flex touch-manipulation select-none items-center gap-1.5 text-left"
           >
             <span className="font-display text-2xl leading-none text-white sm:text-3xl">
-              ADI.
+              ADI
             </span>
             <img
               src={PROFILE_IMAGE}
