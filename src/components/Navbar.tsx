@@ -169,7 +169,7 @@ export default function Navbar({ page, onNavigate, onOwnerAccess }: NavbarProps)
               </div>
               <div className="mt-auto pt-8">
                 <p className="font-mono text-xs text-white/40">
-                  DM <span className="text-acid">@ad1.dev</span> TO WORK
+                  DM <span className="text-acid">@ad1.web</span> TO WORK
                   TOGETHER
                 </p>
               </div>

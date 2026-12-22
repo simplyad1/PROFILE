@@ -17,7 +17,7 @@ export default function FloatingCta() {
       {/* double outline hover ring */}
       <span className="pointer-events-none absolute -inset-1.5 rounded-full border border-white/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       <span className="pointer-events-none absolute -inset-3 rounded-full border border-white/20 opacity-0 transition-opacity duration-300 delay-75 group-hover:opacity-100" />
-      DM @AD1.DEV
+      DM @ad1.web
       <ArrowUpRight
         size={16}
         className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"

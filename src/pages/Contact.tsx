@@ -125,7 +125,7 @@ export default function Contact() {
           ADI. <span className="text-acid">★</span>
         </p>
         <p className="font-mono text-[11px] tracking-wider text-white/35">
-          © {new Date().getFullYear()} ADI — AD1.DEV. BUILT WITH REACT &amp;
+          © {new Date().getFullYear()} ADI — ad1.web. BUILT WITH REACT &amp;
           TOO MUCH COFFEE.
         </p>
       </div>
