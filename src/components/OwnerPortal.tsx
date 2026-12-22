@@ -11,7 +11,17 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { generateClientPitch, MAX_PROJECT_IMAGES, type Project, type ProjectCategory } from '@/lib/projects';
+import {
+  createProject,
+  deleteProject,
+  generateClientPitch,
+  MAX_PROJECT_IMAGES,
+  updateProject,
+  uploadProjectImage,
+  type Project,
+  type ProjectCategory,
+  type ProjectInput,
+} from '@/lib/projects';
 
 interface OwnerPortalProps {
   open: boolean;
@@ -71,27 +81,51 @@ export default function OwnerPortal({
   const [showForm, setShowForm] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setForm(emptyForm);
       setShowForm(false);
+      setFormError(null);
+      setActionError(null);
     }
   }, [open]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (form.images.length >= MAX_PROJECT_IMAGES) return;
-    const dataUrl = await readFileAsDataUrl(file);
-    setForm((f) =>
-      f.images.length >= MAX_PROJECT_IMAGES
-        ? f
-        : { ...f, images: [...f.images, dataUrl] },
-    );
+  const handleFiles = async (files: File[]) => {
+    if (uploading) return;
+    const remaining = MAX_PROJECT_IMAGES - form.images.length;
+    const selected = files
+      .filter((file) => file.type.startsWith('image/'))
+      .slice(0, remaining);
+    if (selected.length === 0) return;
+
+    setUploading(true);
+    setFormError(null);
+    try {
+      for (const file of selected) {
+        const dataUrl = await readFileAsDataUrl(file);
+        const publicUrl = await uploadProjectImage(dataUrl, file.name, file.type);
+        setForm((current) =>
+          current.images.length >= MAX_PROJECT_IMAGES
+            ? current
+            : { ...current, images: [...current.images, publicUrl] },
+        );
+      }
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : 'Unable to upload image',
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   const addUrl = () => {
@@ -110,63 +144,50 @@ export default function OwnerPortal({
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
+    void handleFiles(Array.from(e.dataTransfer.files ?? []));
   };
 
   const onUrlPaste = (e: ChangeEvent<HTMLInputElement>) => {
     set('urlInput', e.target.value);
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const techStack = form.techInput
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
+    const input: ProjectInput = {
+      title: form.title,
+      category: form.category,
+      shortDescription: form.shortDescription,
+      fullDescription: form.fullDescription,
+      liveUrl: form.liveUrl,
+      images: form.images.slice(0, MAX_PROJECT_IMAGES),
+      techStack,
+      visibility: form.visibility,
+    };
 
-    const images = form.images.slice(0, MAX_PROJECT_IMAGES);
-    const previewImage = images[0] ?? '';
-
-    if (form.id) {
-      setProjects((ps) =>
-        ps.map((p) =>
-          p.id === form.id
-            ? {
-                ...p,
-                title: form.title,
-                category: form.category,
-                shortDescription: form.shortDescription,
-                fullDescription: form.fullDescription,
-                liveUrl: form.liveUrl,
-                previewImage,
-                images,
-                techStack,
-                visibility: form.visibility,
-              }
-            : p,
+    setSaving(true);
+    setFormError(null);
+    try {
+      const saved = form.id
+        ? await updateProject(form.id, input)
+        : await createProject(input);
+      setProjects((current) =>
+        [saved, ...current.filter((project) => project.id !== saved.id)].sort(
+          (a, b) => b.createdAt - a.createdAt,
         ),
       );
-    } else {
-      setProjects((ps) => [
-        {
-          id: `p-${Date.now()}`,
-          title: form.title,
-          category: form.category,
-          shortDescription: form.shortDescription,
-          fullDescription: form.fullDescription,
-          liveUrl: form.liveUrl,
-          previewImage,
-          images,
-          techStack,
-          visibility: form.visibility,
-          createdAt: Date.now(),
-        },
-        ...ps,
-      ]);
+      setForm(emptyForm);
+      setShowForm(false);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : 'Unable to save project',
+      );
+    } finally {
+      setSaving(false);
     }
-    setForm(emptyForm);
-    setShowForm(false);
   };
 
   const edit = (p: Project) => {
@@ -190,17 +211,44 @@ export default function OwnerPortal({
   };
 
   const remove = (id: string) => {
-    setProjects((ps) => ps.filter((p) => p.id !== id));
+    setActionError(null);
+    deleteProject(id)
+      .then(() =>
+        setProjects((current) => current.filter((project) => project.id !== id)),
+      )
+      .catch((error: unknown) =>
+        setActionError(
+          error instanceof Error ? error.message : 'Unable to delete project',
+        ),
+      );
   };
 
   const toggleVisibility = (id: string) => {
-    setProjects((ps) =>
-      ps.map((p) =>
-        p.id === id
-          ? { ...p, visibility: p.visibility === 'public' ? 'client-only' : 'public' }
-          : p,
-      ),
-    );
+    const project = projects.find((item) => item.id === id);
+    if (!project) return;
+
+    const input: ProjectInput = {
+      title: project.title,
+      category: project.category,
+      shortDescription: project.shortDescription,
+      fullDescription: project.fullDescription,
+      liveUrl: project.liveUrl,
+      images: project.images ?? [],
+      techStack: project.techStack,
+      visibility: project.visibility === 'public' ? 'client-only' : 'public',
+    };
+    setActionError(null);
+    updateProject(id, input)
+      .then((updated) =>
+        setProjects((current) =>
+          current.map((item) => (item.id === id ? updated : item)),
+        ),
+      )
+      .catch((error: unknown) =>
+        setActionError(
+          error instanceof Error ? error.message : 'Unable to update project',
+        ),
+      );
   };
 
   const copyPitch = async (p: Project) => {
@@ -261,6 +309,7 @@ export default function OwnerPortal({
                 <button
                   onClick={() => {
                     setForm(emptyForm);
+                    setFormError(null);
                     setShowForm(true);
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-acid py-4 font-condensed text-sm font-semibold tracking-[0.15em] text-jet transition-transform hover:scale-[1.01] active:scale-[0.99]"
@@ -336,6 +385,7 @@ export default function OwnerPortal({
                     onDragLeave={() => setDragging(false)}
                     onDrop={onDrop}
                     onClick={() =>
+                      !uploading &&
                       form.images.length < MAX_PROJECT_IMAGES &&
                       fileInput.current?.click()
                     }
@@ -351,7 +401,9 @@ export default function OwnerPortal({
                   >
                     <Upload size={20} className="text-acid" />
                     <p className="font-mono text-[11px] text-white/50">
-                      DRAG &amp; DROP SCREENSHOTS HERE — OR CLICK TO BROWSE
+                      {uploading
+                        ? 'UPLOADING SCREENSHOTS...'
+                        : 'DRAG & DROP SCREENSHOTS HERE — OR CLICK TO BROWSE'}
                     </p>
                     <p className="font-mono text-[10px] tracking-widest text-acid">
                       {form.images.length} / {MAX_PROJECT_IMAGES}
@@ -361,11 +413,12 @@ export default function OwnerPortal({
                       type="file"
                       accept="image/*"
                       multiple
+                      disabled={uploading}
                       className="hidden"
                       onChange={(e) => {
                         const files = Array.from(e.target.files ?? []);
                         e.target.value = '';
-                        files.forEach((f) => handleFile(f));
+                        void handleFiles(files);
                       }}
                     />
                   </div>
@@ -462,9 +515,14 @@ export default function OwnerPortal({
                   <div className="flex gap-2 pt-1">
                     <button
                       type="submit"
-                      className="flex-1 rounded-xl bg-acid py-3.5 font-condensed text-sm font-semibold tracking-[0.15em] text-jet transition-transform hover:scale-[1.01]"
+                      disabled={saving || uploading}
+                      className="flex-1 rounded-xl bg-acid py-3.5 font-condensed text-sm font-semibold tracking-[0.15em] text-jet transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {form.id ? 'SAVE CHANGES' : 'PUBLISH PROJECT'}
+                      {saving
+                        ? 'SAVING...'
+                        : form.id
+                          ? 'SAVE CHANGES'
+                          : 'PUBLISH PROJECT'}
                     </button>
                     <button
                       type="button"
@@ -474,7 +532,18 @@ export default function OwnerPortal({
                       CANCEL
                     </button>
                   </div>
+                  {formError && (
+                    <p role="alert" className="font-mono text-xs text-red-400">
+                      {formError}
+                    </p>
+                  )}
                 </form>
+              )}
+
+              {actionError && (
+                <p role="alert" className="font-mono text-xs text-red-400">
+                  {actionError}
+                </p>
               )}
 
               {projects.length === 0 && !showForm && (

@@ -18,6 +18,17 @@ export interface Project {
   createdAt: number;
 }
 
+export interface ProjectInput {
+  title: string;
+  category: ProjectCategory;
+  shortDescription: string;
+  fullDescription: string;
+  liveUrl: string;
+  images: string[];
+  techStack: string[];
+  visibility: 'public' | 'client-only';
+}
+
 export function getProjectImages(project: Project): string[] {
   const gallery = (project.images ?? []).filter(
     (src) => typeof src === 'string' && src.length > 0,
@@ -28,68 +39,128 @@ export function getProjectImages(project: Project): string[] {
   return project.previewImage ? [project.previewImage] : [];
 }
 
-function normalizeImages(images: string[], previewImage: string): string[] {
-  const cleaned = images
-    .map((src) => src.trim())
-    .filter((src) => src.length > 0)
-    .slice(0, MAX_PROJECT_IMAGES);
-
-  if (cleaned.length > 0) {
-    return cleaned;
-  }
-  return previewImage ? [previewImage] : [];
+function isProject(value: unknown): value is Project {
+  if (!value || typeof value !== 'object') return false;
+  const project = value as Record<string, unknown>;
+  return (
+    typeof project.id === 'string' &&
+    typeof project.title === 'string' &&
+    (project.category === 'BUSINESS' ||
+      project.category === 'WEB APP' ||
+      project.category === 'GAMES') &&
+    typeof project.shortDescription === 'string' &&
+    typeof project.fullDescription === 'string' &&
+    typeof project.liveUrl === 'string' &&
+    typeof project.previewImage === 'string' &&
+    Array.isArray(project.images) &&
+    project.images.every((image) => typeof image === 'string') &&
+    Array.isArray(project.techStack) &&
+    project.techStack.every((tag) => typeof tag === 'string') &&
+    (project.visibility === 'public' || project.visibility === 'client-only') &&
+    typeof project.createdAt === 'number'
+  );
 }
 
-const STORAGE_KEY = 'adi-portfolio-projects';
-
-const SEED_PROJECTS: Project[] = [
-  {
-    id: 'easyfit',
-    title: 'easyFit — Unisex Fitness Club',
-    category: 'BUSINESS',
-    shortDescription:
-      'Modern, animated website for a local unisex fitness club with live map integration.',
-    fullDescription:
-      'Designed and built a high-energy, dark-themed promotional website for easyFit, a unisex fitness club in Ghurdauri, Uttarakhand. Built with a clean black canvas, vibrant accents, smooth interactive animations, clear feature sections, and an embedded live map for Ghurdauri so local visitors and GBPIET students can find the gym effortlessly.',
-    liveUrl: '<YOUR_EASYFIT_VERCEL_URL>',
-    previewImage: '',
-    images: [],
-    techStack: [],
-    visibility: 'public',
-    createdAt: 0,
-  },
-];
-
-export function loadProjects(): Project[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...SEED_PROJECTS];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [...SEED_PROJECTS];
-
-    const seeded = SEED_PROJECTS.filter(
-      (seed) => !parsed.some((p: Project) => p.id === seed.id),
-    );
-    return [...seeded, ...parsed];
-  } catch {
-    return [...SEED_PROJECTS];
+async function responseError(response: Response): Promise<Error> {
+  const body: unknown = await response.json().catch(() => null);
+  if (body && typeof body === 'object' && 'error' in body) {
+    const message = (body as { error?: unknown }).error;
+    if (typeof message === 'string') return new Error(message);
   }
+  return new Error(`Request failed (${response.status})`);
 }
 
-export function saveProjects(projects: Project[]) {
-  const normalized = projects.map((p) => ({
-    ...p,
-    images: normalizeImages(p.images ?? [], p.previewImage),
-  }));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+async function requestProject(
+  method: 'POST' | 'PUT',
+  body: ProjectInput & { id?: string },
+): Promise<Project> {
+  const response = await fetch('/api/projects', {
+    method,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw await responseError(response);
+
+  const project: unknown = await response.json();
+  if (!isProject(project)) {
+    throw new Error('The server returned an invalid project');
+  }
+  return project;
+}
+
+export async function fetchProjects(): Promise<Project[]> {
+  const response = await fetch('/api/projects', { credentials: 'same-origin' });
+  if (!response.ok) throw await responseError(response);
+
+  const data: unknown = await response.json();
+  if (!Array.isArray(data) || !data.every(isProject)) {
+    throw new Error('The server returned an invalid project list');
+  }
+  return data;
+}
+
+export function createProject(input: ProjectInput): Promise<Project> {
+  return requestProject('POST', input);
+}
+
+export function updateProject(
+  id: string,
+  input: ProjectInput,
+): Promise<Project> {
+  return requestProject('PUT', { ...input, id });
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const response = await fetch(`/api/projects?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+  });
+  if (!response.ok) throw await responseError(response);
+}
+
+export async function uploadProjectImage(
+  base64: string,
+  filename: string,
+  contentType: string,
+): Promise<string> {
+  const response = await fetch('/api/upload', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ base64, filename, contentType }),
+  });
+  if (!response.ok) throw await responseError(response);
+
+  const result: unknown = await response.json();
+  if (
+    !result ||
+    typeof result !== 'object' ||
+    !('publicUrl' in result) ||
+    typeof result.publicUrl !== 'string'
+  ) {
+    throw new Error('The server returned an invalid image URL');
+  }
+  return result.publicUrl;
 }
 
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>(() => loadProjects());
+  const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
-    saveProjects(projects);
-  }, [projects]);
+    let active = true;
+    fetchProjects()
+      .then((loadedProjects) => {
+        if (active) setProjects(loadedProjects);
+      })
+      .catch((error: unknown) => {
+        if (active) console.error('Unable to load projects:', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return { projects, setProjects };
 }
