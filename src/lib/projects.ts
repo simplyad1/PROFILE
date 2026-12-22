@@ -42,14 +42,37 @@ function normalizeImages(images: string[], previewImage: string): string[] {
 
 const STORAGE_KEY = 'adi-portfolio-projects';
 
+const SEED_PROJECTS: Project[] = [
+  {
+    id: 'easyfit',
+    title: 'easyFit — Unisex Fitness Club',
+    category: 'BUSINESS',
+    shortDescription:
+      'Modern, animated website for a local unisex fitness club with live map integration.',
+    fullDescription:
+      'Designed and built a high-energy, dark-themed promotional website for easyFit, a unisex fitness club in Ghurdauri, Uttarakhand. Built with a clean black canvas, vibrant accents, smooth interactive animations, clear feature sections, and an embedded live map for Ghurdauri so local visitors and GBPIET students can find the gym effortlessly.',
+    liveUrl: '<YOUR_EASYFIT_VERCEL_URL>',
+    previewImage: '',
+    images: [],
+    techStack: [],
+    visibility: 'public',
+    createdAt: 0,
+  },
+];
+
 export function loadProjects(): Project[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return [...SEED_PROJECTS];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [...SEED_PROJECTS];
+
+    const seeded = SEED_PROJECTS.filter(
+      (seed) => !parsed.some((p: Project) => p.id === seed.id),
+    );
+    return [...seeded, ...parsed];
   } catch {
-    return [];
+    return [...SEED_PROJECTS];
   }
 }
 
