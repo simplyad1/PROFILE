@@ -47,7 +47,7 @@ export function generateClientPitch(project: Project): string {
     `Hey! Check out this site I built recently — "${project.title}": ${project.liveUrl}`,
     ``,
     `I design and build websites like this starting at just $80.`,
-    `DM me on Instagram @simply.ad1 or order directly on Fiverr:`,
+    `DM me on Instagram @ad1.dev or order directly on Fiverr:`,
     `https://www.fiverr.com/vd1_0076/design-and-build-a-modern-responsive-website`,
   ].join('\n');
 }

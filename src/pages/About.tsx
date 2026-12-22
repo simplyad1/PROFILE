@@ -8,6 +8,7 @@ import {
   User,
 } from 'lucide-react';
 import { fadeUp } from '@/components/Reveal';
+import { PROFILE_IMAGE } from '@/lib/links';
 
 const bento = [
   {
@@ -57,9 +58,19 @@ export default function About() {
     <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
       <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <motion.p
+          <motion.img
+            src={PROFILE_IMAGE}
+            alt="Adi"
             variants={fadeUp}
             custom={0}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="mb-8 h-44 w-44 rounded-full object-cover ring-2 ring-[#B6FF00]/60 ring-offset-4 ring-offset-jet sm:h-52 sm:w-52"
+          />
+          <motion.p
+            variants={fadeUp}
+            custom={1}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
@@ -69,7 +80,7 @@ export default function About() {
           </motion.p>
           <motion.h2
             variants={fadeUp}
-            custom={1}
+            custom={2}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
@@ -81,7 +92,7 @@ export default function About() {
           </motion.h2>
           <motion.p
             variants={fadeUp}
-            custom={2}
+            custom={3}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}

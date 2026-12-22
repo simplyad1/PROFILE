@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, Menu, X } from 'lucide-react';
+import { PROFILE_IMAGE } from '@/lib/links';
 
 export type Page = 'home' | 'about' | 'gigs' | 'experience' | 'contact';
 
@@ -45,11 +46,16 @@ export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) 
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
           <button
             onClick={() => go('home')}
-            className="flex items-baseline gap-2 text-left"
+            className="flex items-center gap-2 text-left"
           >
             <span className="font-display text-2xl leading-none text-white sm:text-3xl">
               ADI.
             </span>
+            <img
+              src={PROFILE_IMAGE}
+              alt="Adi"
+              className="h-9 w-9 rounded-full object-cover ring-2 ring-[#B6FF00]/60"
+            />
             <span className="font-mono text-[10px] tracking-[0.25em] text-white/50">
               WEB DESIGNER
             </span>
@@ -145,7 +151,7 @@ export default function Navbar({ page, onNavigate, onOwnerClick }: NavbarProps) 
               </div>
               <div className="mt-auto pt-8">
                 <p className="font-mono text-xs text-white/40">
-                  DM <span className="text-acid">@simply.ad1</span> TO WORK
+                  DM <span className="text-acid">@ad1.dev</span> TO WORK
                   TOGETHER
                 </p>
               </div>

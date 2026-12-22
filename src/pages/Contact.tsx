@@ -1,7 +1,13 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Instagram } from 'lucide-react';
 import { fadeUp } from '@/components/Reveal';
-import { FIVERR_DISPLAY, FIVERR_URL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/links';
+import {
+  FIVERR_DISPLAY,
+  FIVERR_URL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  PROFILE_IMAGE,
+} from '@/lib/links';
 
 export default function Contact() {
   return (
@@ -91,9 +97,18 @@ export default function Contact() {
                   <p className="font-mono text-[11px] tracking-[0.25em] text-white/40">
                     {card.label}
                   </p>
-                  <p className="mt-1 font-condensed text-xl font-semibold text-white">
-                    {card.value}
-                  </p>
+                  <div className="mt-1 flex items-center gap-2">
+                    {card.featured && (
+                      <img
+                        src={PROFILE_IMAGE}
+                        alt="Adi"
+                        className="h-7 w-7 rounded-full object-cover ring-1 ring-[#B6FF00]/60"
+                      />
+                    )}
+                    <p className="font-condensed text-xl font-semibold text-white">
+                      {card.value}
+                    </p>
+                  </div>
                 </div>
               </div>
               <ArrowUpRight
@@ -110,7 +125,7 @@ export default function Contact() {
           ADI. <span className="text-acid">★</span>
         </p>
         <p className="font-mono text-[11px] tracking-wider text-white/35">
-          © {new Date().getFullYear()} ADI — SIMPLYAD1. BUILT WITH REACT &amp;
+          © {new Date().getFullYear()} ADI — AD1.DEV. BUILT WITH REACT &amp;
           TOO MUCH COFFEE.
         </p>
       </div>
